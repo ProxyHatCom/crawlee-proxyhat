@@ -1,0 +1,109 @@
+# crawlee-proxyhat
+
+Route [Crawlee](https://crawlee.dev) crawlers through [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=crawlee) residential proxies — rotating IPs, geo-targeting, and sticky sessions mapped to Crawlee's own session pool.
+
+[![CI](https://github.com/ProxyHatCom/crawlee-proxyhat/actions/workflows/ci.yml/badge.svg)](https://github.com/ProxyHatCom/crawlee-proxyhat/actions/workflows/ci.yml)
+[![Compatible with Crawlee latest](https://github.com/ProxyHatCom/crawlee-proxyhat/actions/workflows/compat.yml/badge.svg)](https://github.com/ProxyHatCom/crawlee-proxyhat/actions/workflows/compat.yml)
+[![npm](https://img.shields.io/npm/v/crawlee-proxyhat)](https://www.npmjs.com/package/crawlee-proxyhat)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## Why
+
+Crawling at scale from datacenter IPs gets you blocked and rate-limited. This package plugs ProxyHat's residential IPs (50M+ across 148+ countries) into any Crawlee crawler through the first-class `ProxyConfiguration` API — a fresh IP per request by default, and one pinned IP per Crawlee session when you use the session pool. No boilerplate, works with `CheerioCrawler`, `PlaywrightCrawler`, `PuppeteerCrawler`, and the rest.
+
+## Install
+
+```bash
+npm install crawlee-proxyhat
+```
+
+`crawlee` is a peer dependency — bring your own version (`>=3`).
+
+## Quick start
+
+```ts
+import { CheerioCrawler } from "crawlee";
+import { createProxyHatProxyConfiguration } from "crawlee-proxyhat";
+
+// An API key auto-selects an active residential sub-user:
+const proxyConfiguration = await createProxyHatProxyConfiguration({
+  apiKey: process.env.PROXYHAT_API_KEY,
+  targeting: { country: "us" },
+});
+
+const crawler = new CheerioCrawler({ proxyConfiguration });
+await crawler.run(["https://example.com"]);
+```
+
+Get an API key at [proxyhat.com](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=crawlee).
+
+## Credentials
+
+Pass them explicitly or via environment variables — options win over env:
+
+| Option | Env var | Notes |
+|---|---|---|
+| `apiKey` | `PROXYHAT_API_KEY` | Auto-selects an active sub-user with remaining traffic |
+| `subUser` | `PROXYHAT_SUBUSER` | Pick a specific sub-user by uuid or name (with an API key) |
+| `username` | `PROXYHAT_USERNAME` | Explicit gateway `proxy_username` (skips the API) |
+| `password` | `PROXYHAT_PASSWORD` | Explicit gateway `proxy_password` |
+
+## Targeting
+
+```ts
+const proxyConfiguration = await createProxyHatProxyConfiguration({
+  apiKey: process.env.PROXYHAT_API_KEY,
+  protocol: "http", // or "socks5"
+  targeting: {
+    country: "us",      // ISO code or "any" (default)
+    region: "california",
+    city: "new_york",
+    filter: "high",     // AI IP-quality tier
+  },
+  stickyTtl: "30m",     // sticky-session lifetime (default "30m")
+});
+```
+
+### Sticky IP per Crawlee session
+
+Most Crawlee crawlers enable the [session pool](https://crawlee.dev/js/docs/guides/session-management) by default. This package maps **each Crawlee session to one pinned ProxyHat residential IP**: every request sharing a session id exits from the same IP, mimicking a real user. When Crawlee retires a session (block detected, too many errors) it stops requesting that URL, so the IP rotates away on its own.
+
+Want a fresh IP on **every** request instead? Turn stickiness off:
+
+```ts
+await createProxyHatProxyConfiguration({ apiKey, stickySessions: false });
+```
+
+### Per-request targeting
+
+Choose targeting from the request itself:
+
+```ts
+await createProxyHatProxyConfiguration({
+  apiKey: process.env.PROXYHAT_API_KEY,
+  perRequest: (request) =>
+    request?.url.includes("/de/") ? { country: "de" } : { country: "us" },
+});
+```
+
+## Advanced: bring your own `ProxyConfiguration`
+
+Need to combine ProxyHat with Crawlee's tiered proxies or your own logic? Use the lower-level helpers:
+
+```ts
+import { ProxyConfiguration } from "crawlee";
+import { createNewUrlFunction, resolveCredentials } from "crawlee-proxyhat";
+
+const credentials = await resolveCredentials({ apiKey: process.env.PROXYHAT_API_KEY });
+const newUrlFunction = createNewUrlFunction(credentials, { targeting: { country: "us" } });
+
+const proxyConfiguration = new ProxyConfiguration({ newUrlFunction });
+```
+
+## How it works
+
+`createProxyHatProxyConfiguration` resolves your gateway credentials once (via the official [`proxyhat`](https://www.npmjs.com/package/proxyhat) SDK), then returns a standard Crawlee `ProxyConfiguration` whose `newUrlFunction` builds a ProxyHat gateway URL per request. With a session id it caches and reuses the URL (sticky IP); without one it reuses a stable username so the gateway hands out a fresh residential IP per connection.
+
+## License
+
+MIT © [ProxyHat](https://proxyhat.com)
