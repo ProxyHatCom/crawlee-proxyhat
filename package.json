@@ -1,6 +1,6 @@
 {
   "name": "crawlee-proxyhat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Route Crawlee crawlers through ProxyHat residential proxies — rotating IPs, geo-targeting, and sticky sessions mapped to Crawlee's session pool.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
