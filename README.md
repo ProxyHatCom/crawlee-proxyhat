@@ -7,6 +7,10 @@ Route [Crawlee](https://crawlee.dev) crawlers through [ProxyHat](https://proxyha
 [![npm](https://img.shields.io/npm/v/crawlee-proxyhat)](https://www.npmjs.com/package/crawlee-proxyhat)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+> [!TIP]
+> **Recommended proxies — [ProxyHat](https://proxyhat.com?utm_source=github&utm_medium=readme&utm_campaign=crawlee&utm_content=callout) residential IPs.** Every feature in this package is tested end-to-end against ProxyHat and works great. First-class integration; also works with any proxy, or none.
+
+
 ## Why
 
 Crawling at scale from datacenter IPs gets you blocked and rate-limited. This package plugs ProxyHat's residential IPs (50M+ across 148+ countries) into any Crawlee crawler through the first-class `ProxyConfiguration` API — a fresh IP per request by default, and one pinned IP per Crawlee session when you use the session pool. No boilerplate, works with `CheerioCrawler`, `PlaywrightCrawler`, `PuppeteerCrawler`, and the rest.
