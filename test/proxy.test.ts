@@ -12,8 +12,15 @@ describe("createNewUrlFunction", () => {
     expect(url).not.toContain("-sid-");
   });
 
-  it("Crawlee 4: a no-argument call mints a fresh unique sticky sid each time", () => {
+  it("Crawlee 3: rotates by default for a request without a session", () => {
     const newUrl = createNewUrlFunction(creds, { targeting: { country: "us" } });
+    const request = { url: "https://example.com/" };
+    const rotating = createNewUrlFunction(creds, { stickySessions: false });
+    expect(newUrl(undefined, { request })).toBe(rotating());
+  });
+
+  it("Crawlee 4: a no-argument call mints a fresh unique sticky sid each time", () => {
+    const newUrl = createNewUrlFunction(creds);
     const a = newUrl();
     const b = newUrl();
     expect(a).toContain("-sid-");

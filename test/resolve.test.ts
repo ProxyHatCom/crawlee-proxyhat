@@ -34,16 +34,24 @@ describe("resolveCredentials", () => {
 
   it("auto-picks the first active sub-user from an API key", async () => {
     listMock.mockResolvedValue([
-      { uuid: "1", name: "dead", suspended_at: "2026-01-01", traffic_limit: 0, used_traffic: 0, proxy_username: "x", proxy_password: "y" },
-      { uuid: "2", name: "live", suspended_at: null, traffic_limit: 0, used_traffic: 5, proxy_username: "gwu", proxy_password: "gwp" },
+      { uuid: "1", name: "dead", suspended_at: "2026-01-01", lifecycle_status: "active", traffic_limit: 0, used_traffic: 0, proxy_username: "x", proxy_password: "y" },
+      { uuid: "2", name: "live", suspended_at: null, lifecycle_status: "active", traffic_limit: 0, used_traffic: 5, proxy_username: "gwu", proxy_password: "gwp" },
+    ]);
+    expect(await resolveCredentials({ apiKey: "ph_key" })).toEqual({ username: "gwu", password: "gwp" });
+  });
+
+  it("skips a sub-user with missing lifecycle status before an active one", async () => {
+    listMock.mockResolvedValue([
+      { proxy_username: "unknown", proxy_password: "y" },
+      { lifecycle_status: "active", proxy_username: "gwu", proxy_password: "gwp" },
     ]);
     expect(await resolveCredentials({ apiKey: "ph_key" })).toEqual({ username: "gwu", password: "gwp" });
   });
 
   it("skips sub-users that are out of traffic", async () => {
     listMock.mockResolvedValue([
-      { uuid: "1", name: "full", suspended_at: null, is_traffic_limited: true, traffic_limit: 100, used_traffic: 100, proxy_username: "x", proxy_password: "y" },
-      { uuid: "2", name: "ok", suspended_at: null, is_traffic_limited: true, traffic_limit: 100, used_traffic: 10, proxy_username: "gwu", proxy_password: "gwp" },
+      { uuid: "1", name: "full", suspended_at: null, lifecycle_status: "active", is_traffic_limited: true, traffic_limit: 100, used_traffic: 100, proxy_username: "x", proxy_password: "y" },
+      { uuid: "2", name: "ok", suspended_at: null, lifecycle_status: "active", is_traffic_limited: true, traffic_limit: 100, used_traffic: 10, proxy_username: "gwu", proxy_password: "gwp" },
     ]);
     expect(await resolveCredentials({ apiKey: "ph_key" })).toEqual({ username: "gwu", password: "gwp" });
   });
@@ -62,7 +70,7 @@ describe("resolveCredentials", () => {
 
   it("throws when no sub-user is usable", async () => {
     listMock.mockResolvedValue([
-      { uuid: "1", name: "dead", suspended_at: "2026-01-01", traffic_limit: 0, used_traffic: 0, proxy_username: "x", proxy_password: "y" },
+      { uuid: "1", name: "dead", suspended_at: "2026-01-01", lifecycle_status: "active", traffic_limit: 0, used_traffic: 0, proxy_username: "x", proxy_password: "y" },
     ]);
     await expect(resolveCredentials({ apiKey: "ph_key" })).rejects.toThrow(/no usable sub-user/);
   });

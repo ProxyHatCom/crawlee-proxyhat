@@ -56,13 +56,11 @@ export async function resolveCredentials(options: CredentialOptions = {}): Promi
   const client = new ProxyHat({ apiKey, baseUrl: options.baseUrl });
   const list = await client.sub_users.list();
   const want = (options.subUser ?? env("PROXYHAT_SUBUSER"))?.trim();
-  // Only a sub-user that can authenticate right now: lifecycle "active" (a
-  // missing field counts as active), not still provisioning, not suspended, and
-  // not out of traffic. `traffic_limit` only caps when `is_traffic_limited` is
-  // set; a limited sub-user with limit 0 has no traffic at all.
+  // Auto-pick only explicitly active sub-users with traffic remaining.
+  // A zero limit means no traffic when `is_traffic_limited` is set.
   const usable = list.filter((s) => {
     const x = s as typeof s & { lifecycle_status?: string; provisioning?: boolean };
-    if (x.lifecycle_status && x.lifecycle_status !== "active") return false;
+    if (x.lifecycle_status !== "active") return false;
     if (x.provisioning) return false;
     if (s.suspended_at) return false;
     if (s.is_traffic_limited && s.used_traffic >= s.traffic_limit) return false;
@@ -74,7 +72,7 @@ export async function resolveCredentials(options: CredentialOptions = {}): Promi
     throw new Error(
       want
         ? `crawlee-proxyhat: no sub-user matched "${want}" (or it has no proxy credentials).`
-        : "crawlee-proxyhat: no usable sub-user found (all suspended, still provisioning or out of traffic). " +
+        : "crawlee-proxyhat: no usable sub-user found (inactive, suspended, still provisioning or out of traffic). " +
           "Create one, top up, or pass { subUser }.",
     );
   }

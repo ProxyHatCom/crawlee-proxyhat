@@ -49,7 +49,8 @@ export type NewUrlFunction = (
  * - **`stickySessions: false`:** a fresh residential IP per connection.
  * - **Sticky (default), Crawlee 3:** the first URL minted for a session id is
  *   cached and reused, so every request on that session exits from the same IP.
- * - **Sticky (default), Crawlee 4:** Crawlee calls with no session id and keeps
+ *   Requests without a session rotate.
+ * - **Sticky (default), Crawlee 4:** Crawlee calls with no arguments and keeps
  *   the returned URL on the session itself; each call mints a fresh unique sid,
  *   giving one sticky IP per Crawlee session.
  */
@@ -68,7 +69,8 @@ export function createNewUrlFunction(
 
     assertCityHasRegion(targeting, "crawlee-proxyhat");
 
-    if (sticky) {
+    // Crawlee 3 passes an explicit undefined for sessionless requests.
+    if (sticky && (sessionId !== undefined || arguments.length === 0)) {
       const build = () =>
         buildConnectionUrl({
           username: credentials.username,
@@ -77,7 +79,7 @@ export function createNewUrlFunction(
           ...targeting,
           sticky: targeting.sticky ?? options.stickyTtl ?? "30m",
         });
-      if (!sessionId) {
+      if (sessionId === undefined) {
         // Crawlee 4 calls `newUrlFunction()` with no arguments and stores the
         // returned ProxyInfo on the session itself, so a fresh unique sid per
         // call is already one sticky IP per Crawlee session.
