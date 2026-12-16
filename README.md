@@ -13,7 +13,7 @@ Route [Crawlee](https://crawlee.dev) crawlers through [ProxyHat](https://proxyha
 
 ## Why
 
-Crawling at scale from datacenter IPs gets you blocked and rate-limited. This package plugs ProxyHat's residential IPs (50M+ across 148+ countries) into any Crawlee crawler through the first-class `ProxyConfiguration` API — a fresh IP per request by default, and one pinned IP per Crawlee session when you use the session pool. No boilerplate, works with `CheerioCrawler`, `PlaywrightCrawler`, `PuppeteerCrawler`, and the rest.
+Crawling at scale from datacenter IPs gets you blocked and rate-limited. This package plugs ProxyHat's residential IPs (50M+ across 195+ countries) into any Crawlee crawler through the first-class `ProxyConfiguration` API — a fresh IP per request by default, and one pinned IP per Crawlee session when you use the session pool. No boilerplate, works with `CheerioCrawler`, `PlaywrightCrawler`, `PuppeteerCrawler`, and the rest.
 
 ## Install
 
@@ -21,7 +21,7 @@ Crawling at scale from datacenter IPs gets you blocked and rate-limited. This pa
 npm install crawlee-proxyhat
 ```
 
-`crawlee` is a peer dependency — bring your own version (`>=3`).
+`crawlee` is a peer dependency — bring your own version (`>=3 <5`).
 
 ## Quick start
 
@@ -61,7 +61,7 @@ const proxyConfiguration = await createProxyHatProxyConfiguration({
   targeting: {
     country: "us",      // ISO code or "any" (default)
     region: "california",
-    city: "new_york",
+    city: "los_angeles",
     filter: "high",     // AI IP-quality tier
   },
   stickyTtl: "30m",     // sticky-session lifetime (default "30m")
@@ -104,9 +104,18 @@ const newUrlFunction = createNewUrlFunction(credentials, { targeting: { country:
 const proxyConfiguration = new ProxyConfiguration({ newUrlFunction });
 ```
 
+## Parallel use
+
+One session id per worker. Sticky sessions give each Crawlee session its own session id, which is what you want. Keep it to about 4-5 parallel requests per session id: one sid saturates at roughly that many tunnels and the gateway then refuses connections. Keep `maxConcurrency` in line with your session pool size, or set `stickySessions: false` (rotating, a fresh IP per request) for scraping and search at volume.
+
 ## How it works
 
 `createProxyHatProxyConfiguration` resolves your gateway credentials once (via the official [`proxyhat`](https://www.npmjs.com/package/proxyhat) SDK), then returns a standard Crawlee `ProxyConfiguration` whose `newUrlFunction` builds a ProxyHat gateway URL per request. With a session id it caches and reuses the URL (sticky IP); without one it reuses a stable username so the gateway hands out a fresh residential IP per connection.
+
+## More
+
+- Connection grammar and gateway reference: <https://docs.proxyhat.com/connecting>
+- Agent-oriented notes for this package: [AGENTS.md](./AGENTS.md)
 
 ## License
 

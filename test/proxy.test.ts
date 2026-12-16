@@ -50,3 +50,10 @@ describe("createNewUrlFunction", () => {
     expect(url).toContain(":1080");
   });
 });
+
+describe("city requires region", () => {
+  it("rejects a city without a region", () => {
+    const newUrl = createNewUrlFunction(creds, { targeting: { country: "us", city: "los_angeles" } });
+    expect(() => newUrl()).toThrow(/requires `region`/);
+  });
+});

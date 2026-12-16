@@ -1,3 +1,4 @@
+import { assertCityHasRegion } from "./resolve.js";
 import { buildConnectionUrl, type ConnectionTargeting, type ProxyProtocol } from "proxyhat";
 
 /** Minimal shape of a Crawlee `Request` — structurally compatible with the real one. */
@@ -63,6 +64,8 @@ export function createNewUrlFunction(
       ...options.targeting,
       ...(options.perRequest?.(callOptions?.request) ?? {}),
     };
+
+    assertCityHasRegion(targeting, "crawlee-proxyhat");
 
     if (sticky && sessionId) {
       const cached = cache.get(sessionId);
