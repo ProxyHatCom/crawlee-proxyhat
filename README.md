@@ -70,7 +70,7 @@ const proxyConfiguration = await createProxyHatProxyConfiguration({
 
 ### Sticky IP per Crawlee session
 
-Most Crawlee crawlers enable the [session pool](https://crawlee.dev/js/docs/guides/session-management) by default. This package maps **each Crawlee session to one pinned ProxyHat residential IP**: every request sharing a session id exits from the same IP, mimicking a real user. When Crawlee retires a session (block detected, too many errors) it stops requesting that URL, so the IP rotates away on its own.
+Most Crawlee crawlers enable the [session pool](https://crawlee.dev/js/docs/guides/session-management) by default. This package maps **each Crawlee session to one pinned ProxyHat residential IP**: every request on the same Crawlee session exits from the same IP (Crawlee 3 via the session id cache; Crawlee 4 keeps the minted URL on the session), mimicking a real user. When Crawlee retires a session (block detected, too many errors) it stops requesting that URL, so the IP rotates away on its own.
 
 Want a fresh IP on **every** request instead? Turn stickiness off:
 
@@ -110,7 +110,7 @@ One session id per worker. Sticky sessions give each Crawlee session its own ses
 
 ## How it works
 
-`createProxyHatProxyConfiguration` resolves your gateway credentials once (via the official [`proxyhat`](https://www.npmjs.com/package/proxyhat) SDK), then returns a standard Crawlee `ProxyConfiguration` whose `newUrlFunction` builds a ProxyHat gateway URL per request. With a session id it caches and reuses the URL (sticky IP); without one it reuses a stable username so the gateway hands out a fresh residential IP per connection.
+`createProxyHatProxyConfiguration` resolves your gateway credentials once (via the official [`proxyhat`](https://www.npmjs.com/package/proxyhat) SDK), then returns a standard Crawlee `ProxyConfiguration` whose `newUrlFunction` builds a ProxyHat gateway URL per request. Crawlee 3 passes the session id, and the URL is cached per session (sticky IP). Crawlee 4 calls the function with no arguments and keeps the returned URL on the session itself, so each call mints a fresh unique sticky sid: still one pinned IP per Crawlee session. With `stickySessions: false` it reuses a stable username so the gateway hands out a fresh residential IP per connection. Note: in Crawlee 4 the `perRequest` hook receives `undefined` (Crawlee passes no request), so use per-request targeting only on Crawlee 3.
 
 ## More
 

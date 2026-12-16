@@ -46,11 +46,12 @@ export type NewUrlFunction = (
 /**
  * Build a Crawlee-compatible `newUrlFunction` that returns ProxyHat gateway URLs.
  *
- * - **Rotating (no session id):** a fresh residential IP per connection.
- * - **Sticky (session id + `stickySessions`):** the first URL minted for a
- *   session is cached and reused, so every request on that Crawlee session exits
- *   from the same IP. When Crawlee retires the session it stops asking, so the IP
- *   is naturally dropped.
+ * - **`stickySessions: false`:** a fresh residential IP per connection.
+ * - **Sticky (default), Crawlee 3:** the first URL minted for a session id is
+ *   cached and reused, so every request on that session exits from the same IP.
+ * - **Sticky (default), Crawlee 4:** Crawlee calls with no session id and keeps
+ *   the returned URL on the session itself; each call mints a fresh unique sid,
+ *   giving one sticky IP per Crawlee session.
  */
 export function createNewUrlFunction(
   credentials: ResolvedCredentials,
@@ -67,16 +68,26 @@ export function createNewUrlFunction(
 
     assertCityHasRegion(targeting, "crawlee-proxyhat");
 
-    if (sticky && sessionId) {
+    if (sticky) {
+      const build = () =>
+        buildConnectionUrl({
+          username: credentials.username,
+          password: credentials.password,
+          protocol: options.protocol,
+          ...targeting,
+          sticky: targeting.sticky ?? options.stickyTtl ?? "30m",
+        });
+      if (!sessionId) {
+        // Crawlee 4 calls `newUrlFunction()` with no arguments and stores the
+        // returned ProxyInfo on the session itself, so a fresh unique sid per
+        // call is already one sticky IP per Crawlee session.
+        return build();
+      }
+      // Crawlee 3 passes the session id: cache so every request on that session
+      // reuses the same URL (same sid, same IP).
       const cached = cache.get(sessionId);
       if (cached) return cached;
-      const url = buildConnectionUrl({
-        username: credentials.username,
-        password: credentials.password,
-        protocol: options.protocol,
-        ...targeting,
-        sticky: targeting.sticky ?? options.stickyTtl ?? "30m",
-      });
+      const url = build();
       cache.set(sessionId, url);
       return url;
     }
